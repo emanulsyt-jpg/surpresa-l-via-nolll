@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mensagem Secreta • Lívia</title>
+<style>
+  :root{--green:#00ff66;--pink:#ff4da6;--bg:#000;}
+  html,body{height:100%;margin:0;background:var(--bg);font-family:ui-monospace, "Courier New", monospace;color:var(--green);overflow:hidden;}
+  .center{display:flex;align-items:center;justify-content:center;height:100vh;padding:20px;box-sizing:border-box;flex-direction:column;}
+  .term{width:min(920px,96%);background:rgba(0,0,0,0.6);border:1px solid rgba(0,255,102,0.06);border-radius:12px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.6);}
+  #console{white-space:pre-wrap;font-size:1.05rem;line-height:1.5;max-height:52vh;overflow:auto;padding-right:8px;color:var(--green)}
+  .cursor{display:inline-block;width:8px;height:1.2rem;background:var(--green);margin-left:6px;vertical-align:middle;animation:blink 800ms steps(1) infinite;}
+  @keyframes blink{50%{opacity:0}}
+  .final{margin-top:20px;display:none;flex-direction:column;align-items:center;gap:12px;background:linear-gradient(180deg,#090809,#111);padding:22px;border-radius:14px;border:1px solid rgba(255,77,166,0.06);}
+  .final.show{display:flex;animation:pop 600ms ease;}
+  @keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .name{font-size:1.6rem;color:var(--pink);letter-spacing:0.6px}
+  .meta{color:#ddd;font-size:0.98rem;text-align:center;max-width:640px}
+  .btns{display:flex;gap:10px;margin-top:6px}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:#fff;cursor:pointer;font-weight:600}
+  .hint{font-size:0.85rem;color:#9f9f9f;margin-top:10px;text-align:center}
+  .small{font-size:0.9rem;color:#bfbfbf;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="center">
+  <div class="term" role="region" aria-label="Terminal">
+    <div id="console">Clique para iniciar a sequência de revelação...\n\n</div>
+    <span class="cursor" id="cursor"></span>
+  </div>
+
+  <div class="final" id="finalCard" aria-hidden="true">
+    <div class="name" id="finalName">Emanu • (Tumbler)</div>
+    <div class="meta" id="finalText">Lívia — talvez isso pareça estranho, mas há algo no seu jeito que me deixou sem chão. Mesmo sendo dois anos mais novo, acredito que posso te fazer muito feliz. Se você gostou e quer talvez me dar uma chance, me mande <strong>c3</strong>. Se não for o caso, digite <strong>c4</strong> e exploda meu coração — prometo que eu vou sorrir também. Por favor, mantenha isto só entre nós.</div>
+    <div class="small">Dica: clique em 'Repetir' para mostrar novamente. Áudio e som são ativados ao clicar na página.</div>
+    <div class="btns">
+      <button class="btn" id="replay">Repetir</button>
+      <button class="btn" id="hide">Fechar</button>
+    </div>
+  </div>
+
+  <div class="hint">Dica: clique em qualquer lugar para iniciar. Depois de revelado, use "Repetir" para mostrar novamente.</div>
+</div>
+
+<script>
+// --- conteúdo romântico ---
+const plaintextSequence = [
+  "Alguém te admira em silêncio, e essa admiração virou carinho.",
+  "Talvez essa pessoa pareça discreta, mas ela observa cada detalhe do seu sorriso...",
+  "Não é só atração — é vontade de te ver bem, de te fazer rir em dias pequenos.",
+  "Às vezes o coração se acelera por coisas simples: seu olhar, sua voz, um gesto sem querer.",
+  "Eman... espere — lembranças desconexas tentando formar coragem.",
+  "Tumbler... o codinome que eu usei quando não sabia como me aproximar.",
+  "Eu queria dizer isso pessoalmente, mas a timidez virou roteador entre nós.",
+  "Lívia, talvez eu ame você... e não, não é só uma frase — é um desejo de cuidar."
+];
+
+// --- UI elements ---
+const consoleDiv = document.getElementById('console');
+const finalCard = document.getElementById('finalCard');
+const finalName = document.getElementById('finalName');
+const finalText = document.getElementById('finalText');
+const replayBtn = document.getElementById('replay');
+const hideBtn = document.getElementById('hide');
+
+// --- audio setup ---
+let audioCtx;
+function ensureAudioCtx(){ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function clickBeep(time, freq=700, vol=0.02){
+  try{
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(time); o.stop(time + 0.04);
+  }catch(e){}
+}
+
+// --- Caesar cipher (shift 2) ---
+function caesarEncrypt(str, shift=2){
+  return str.split('').map(ch=>{
+    const code = ch.charCodeAt(0);
+    if(code >= 65 && code <= 90){
+      return String.fromCharCode((code - 65 + shift) % 26 + 65);
+    } else if(code >=97 && code <=122){
+      return String.fromCharCode((code - 97 + shift) % 26 + 97);
+    } else {
+      return String.fromCharCode(code + shift);
+    }
+  }).join('');
+}
+
+function caesarDecrypt(str, shift=2){
+  return str.split('').map(ch=>{
+    const code = ch.charCodeAt(0);
+    if(code >= 65 && code <= 90){
+      return String.fromCharCode((code - 65 - shift + 26) % 26 + 65);
+    } else if(code >=97 && code <=122){
+      return String.fromCharCode((code - 97 - shift + 26) % 26 + 97);
+    } else {
+      return String.fromCharCode(code - shift);
+    }
+  }).join('');
+}
+
+// --- prepare encrypted sequence ---
+const encryptedSequence = plaintextSequence.map(s => caesarEncrypt(s, 2));
+
+// --- hacker-style decoding lines ---
+const hackerLines = [
+  "[init] secure-scan: OK",
+  "[auth] exploiting protocol...",
+  "[net] opening backdoor tcp/1337",
+  "[proc] xor-ing stream...",
+  "[proc] running decrypt routine (Caesar-shift=2)",
+  "[proc] assembling output...",
+  "decoding in 3...",
+  "2...",
+  "1..."
+];
+
+// typing helpers (fast encrypted display, then slow hacker decode)
+function fastType(text, speed=6){
+  return new Promise(resolve => {
+    let i=0;
+    function step(){
+      if(i<text.length){
+        consoleDiv.innerHTML += text[i] === ' ' ? ' ' : text[i];
+        if(Math.random()>0.7){ try{ clickBeep(audioCtx.currentTime, 700 + Math.random()*200, 0.005); }catch(e){} }
+        consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        i++;
+        setTimeout(step, speed + Math.random()*6);
+      } else {
+        consoleDiv.innerHTML += "\n";
+        setTimeout(resolve, 120);
+      }
+    }
+    step();
+  });
+}
+
+function slowType(text, speed=60){
+  return new Promise(resolve => {
+    let i=0;
+    function step(){
+      if(i<text.length){
+        consoleDiv.innerHTML += text[i] === ' ' ? ' ' : text[i];
+        if(Math.random()>0.5){ try{ clickBeep(audioCtx.currentTime, 600 + Math.random()*400, 0.012); }catch(e){} }
+        consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        i++;
+        setTimeout(step, speed + Math.random()*80);
+      } else {
+        consoleDiv.innerHTML += "\n\n";
+        setTimeout(resolve, 600 + Math.random()*400);
+      }
+    }
+    step();
+  });
+}
+
+// main sequence: show encrypted fast, then hacker lines slow, then decoded reveal slower + sweet melody
+async function runHackedReveal(){
+  ensureAudioCtx();
+  if(audioCtx.state !== 'running') await audioCtx.resume();
+  consoleDiv.innerHTML = "";
+
+  // 1) show encrypted quickly
+  for(let i=0;i<encryptedSequence.length;i++){
+    await fastType(encryptedSequence[i], 6);
+  }
+
+  // short pause then hacker lines (slower)
+  await new Promise(r=>setTimeout(r, 400));
+  for(let i=0;i<hackerLines.length;i++){
+    await slowType(hackerLines[i], 70);
+  }
+
+  // cinematic beep before reveal
+  try{ clickBeep(audioCtx.currentTime, 440, 0.02); setTimeout(()=>clickBeep(audioCtx.currentTime, 880, 0.03), 120); }catch(e){}
+
+  // 3) reveal decrypted lines with emphasis (slower and dramatic)
+  for(let i=0;i<plaintextSequence.length;i++){
+    if(i===3){ // special reveal for a line
+      await slowType(plaintextSequence[i].slice(0,4), 160);
+      await new Promise(r=>setTimeout(r,700));
+      await slowType(plaintextSequence[i].slice(4), 40);
+    } else if(i===5){ // emphasize codename
+      await slowType("Tumbler", 120);
+      await new Promise(r=>setTimeout(r,400));
+      await slowType("... (meu codinome por medo de chegar perto)", 40);
+    } else {
+      await slowType(plaintextSequence[i], 50);
+    }
+  }
+
+  // final card reveal with instruction about c3/c4
+  finalName.textContent = "Emanu • (Tumbler)";
+  finalText.innerHTML = "Lívia — talvez isso pareça estranho, mas há algo no seu jeito que me deixou sem chão. Mesmo sendo dois anos mais novo, acredito que posso te fazer muito feliz. Eu fiz assim porque simplesmente não consigo chegar em você pessoalmente — às vezes uma mensagem é o que sobra. Por favor: mantenha isto entre nós. Se você gostou e pode talvez dar uma chance, me envie <strong>c3</strong>. Se não me acha interessante ou não me quer, digite <strong>c4</strong> e exploda meu coração.";
+  finalCard.classList.add('show');
+  playSweetMelody();
+}
+
+// sweet melody (more warm and short)
+function playSweetMelody(){
+  try{
+    const now = audioCtx.currentTime;
+    const pattern = [
+      {freq: 440, dur: 0.35},
+      {freq: 523.25, dur: 0.35},
+      {freq: 659.25, dur: 0.5},
+      {freq: 523.25, dur: 0.35},
+      {freq: 440, dur: 0.6}
+    ];
+    let t = 0;
+    pattern.forEach((n, idx)=>{
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type='triangle';
+      o.frequency.setValueAtTime(n.freq, now + t);
+      g.gain.setValueAtTime(0.0001, now + t);
+      g.gain.exponentialRampToValueAtTime(0.04, now + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t + n.dur - 0.02);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now + t); o.stop(now + t + n.dur);
+      t += n.dur + 0.05;
+    });
+  }catch(e){}
+}
+
+// start on user interaction (needed to enable audio)
+function startOnInteract(){
+  window.removeEventListener('click', startOnInteract);
+  runHackedReveal();
+}
+window.addEventListener('click', startOnInteract);
+
+// controls
+replayBtn.addEventListener('click', ()=>{
+  finalCard.classList.remove('show');
+  setTimeout(()=>{ consoleDiv.innerHTML = ""; runHackedReveal(); }, 250);
+});
+hideBtn.addEventListener('click', ()=> finalCard.classList.remove('show'));
+
+</script>
+</body>
+</html>
